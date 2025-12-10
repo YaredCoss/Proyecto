@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load static %}
+{% block contenido %}
+<section class="checkout">
+    <h2>Confirmar pedido</h2>
+    <div class="checkout-grid">
+        <article>
+            <h3>Resumen</h3>
+            <ul class="lista-resumen">
+                {% for item in items %}
+                    <li>
+                        <span>{{ item.producto.nombre }} (x{{ item.cantidad }})</span>
+                        <strong>{{ item.subtotal|floatformat:2 }}</strong>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p>Subtotal: <strong>{{ subtotal|floatformat:2 }}</strong></p>
+            <p>Descuentos: <strong>-{{ total_descuento|floatformat:2 }}</strong></p>
+            <p>IVA: <strong>{{ impuesto|floatformat:2 }}</strong></p>
+            <p>Total con impuestos: <strong>{{ total_a_pagar|floatformat:2 }}</strong></p>
+        </article>
+
+        <article>
+            <h3>Datos de entrega</h3>
+            <form method="post">
+                {% csrf_token %}
+                <label for="direccion_envio">Dirección de envío</label>
+                <textarea id="direccion_envio" name="direccion_envio" rows="3">{{ request.user.cliente.direccion }}</textarea>
+
+                <label for="metodo_pago">Método de pago</label>
+                <select id="metodo_pago" name="metodo_pago" required>
+                    {% for valor, etiqueta in metodos_pago %}
+                        <option value="{{ valor }}">{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+
+                <!-- CONTENEDOR TARJETA -->
+                <div id="pago_tarjeta" class="metodo" style="display:none; margin-top:15px;">
+                    <h4>Pago con tarjeta</h4>
+
+                    <label>Número de tarjeta</label>
+                    <input type="text" name="numero_tarjeta" maxlength="16">
+
+                    <label>CVV</label>
+                    <input type="text" name="cvv" maxlength="3">
+
+                    <label>Fecha de expiración</label>
+                    <input type="month" name="expiracion">
+                </div>
+
+                <!-- CONTENEDOR TRANSFERENCIA -->
+                <div id="pago_transferencia" class="metodo" style="display:none; margin-top:15px;">
+                    <h4>Pago por transferencia</h4>
+
+                    <p><strong>Banco:</strong> Mi Banco Demo</p>
+                    <p><strong>Número de cuenta:</strong> 1234 5678 9012 3456</p>
+
+                    <label>Sube comprobante (opcional)</label>
+                    <input type="file" name="comprobante">
+                </div>
+
+                <!-- CONTENEDOR EFECTIVO -->
+                <div id="pago_efectivo" class="metodo" style="display:none; margin-top:15px;">
+                    <h4>Pago en efectivo</h4>
+                    <p>Pagarás al recibir tu pedido.</p>
+                </div>
+
+                <script>
+                document.addEventListener("DOMContentLoaded", function () {
+                    const select = document.getElementById("metodo_pago");
+
+                    const tarjeta = document.getElementById("pago_tarjeta");
+                    const transferencia = document.getElementById("pago_transferencia");
+                    const efectivo = document.getElementById("pago_efectivo");
+
+                    function mostrarCampos() {
+                        tarjeta.style.display = "none";
+                        transferencia.style.display = "none";
+                        efectivo.style.display = "none";
+
+                        if (select.value === "TARJETA") tarjeta.style.display = "block";
+                        if (select.value === "TRANSFERENCIA") transferencia.style.display = "block";
+                        if (select.value === "EFECTIVO") efectivo.style.display = "block";
+                    }
+
+                    select.addEventListener("change", mostrarCampos);
+                    mostrarCampos();
+
+                    // 🔥 Validar fecha mínima de expiración
+                    const expInput = document.querySelector("input[name='expiracion']");
+                    if (expInput) {
+                        const hoy = new Date();
+                        const año = hoy.getFullYear();
+                        const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+                        expInput.min = `${año}-${mes}`;
+                    }
+                });
+                </script>
+
+                <button type="submit" class="btn btn-primario">Confirmar pedido</button>
+            </form>
+        </article>
+    </div>
+</section>
+{% endblock %}
